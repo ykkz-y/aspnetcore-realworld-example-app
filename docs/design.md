@@ -9,7 +9,7 @@
 | 項目 | 内容 |
 |---|---|
 | 実行環境 | .NET 10 / ASP.NET Core |
-| DB | 既定は SQLite（`realworld.db`）。SQL Server も指定可（下の「DB の指定」）。起動時に `EnsureCreated` で作成し、マイグレーションはない（列を増やしたときは、DB を作り直す） |
+| DB | 既定は SQLite（`realworld.db`）。SQL Server も指定可（下の「DB の指定」）。SQLite は起動時にマイグレーションで作成・更新する。SQL Server は `EnsureCreated` で作成するだけで、更新しない |
 | DB アクセス | Entity Framework Core |
 | 処理の振り分け | Mediator（ソース生成） |
 | 入力チェック | FluentValidation |
@@ -167,7 +167,7 @@ erDiagram
 
 ## 9. テストと CI
 
-- 結合テストは50件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
+- 結合テストは51件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
 - GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。Hurl のジョブは `ubuntu-24.04` に固定しています。
 
 ## 10. 分かっている問題
