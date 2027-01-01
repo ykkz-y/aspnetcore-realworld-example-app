@@ -155,7 +155,7 @@ erDiagram
 ## 9. テストと CI
 
 - 結合テストは25件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
-- GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。
+- GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。Hurl のジョブは `ubuntu-24.04` に固定しています。
 
 ## 10. 分かっている問題
 
