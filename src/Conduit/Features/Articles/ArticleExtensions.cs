@@ -17,8 +17,9 @@ public static class ArticleExtensions
             .Include(x => x.ArticleTags)
             .AsNoTracking();
 
-    // favorited depends on who is asking; the articles must have ArticleFavorites loaded
-    public static async Task SetFavoritedAsync(
+    // favorited and author.following depend on who is asking; the articles must have
+    // Author and ArticleFavorites loaded
+    public static async Task SetViewerStateAsync(
         this ConduitContext context,
         IReadOnlyCollection<Article> articles,
         string? currentUsername,
@@ -38,6 +39,35 @@ public static class ArticleExtensions
         foreach (var article in articles)
         {
             article.Favorited = article.ArticleFavorites.Any(x => x.PersonId == personId);
+        }
+
+        await context.SetFollowingAsync(
+            articles.Select(x => x.Author),
+            currentUsername,
+            cancellationToken
+        );
+    }
+
+    public static async Task SetFollowingAsync(
+        this ConduitContext context,
+        IEnumerable<Person?> authors,
+        string? currentUsername,
+        CancellationToken cancellationToken
+    )
+    {
+        if (currentUsername is null)
+        {
+            return;
+        }
+
+        var followedIds = await context
+            .FollowedPeople.Where(x => x.Observer!.Username == currentUsername)
+            .Select(x => x.TargetId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var author in authors)
+        {
+            author?.IsFollowedByCurrentUser = followedIds.Contains(author.PersonId);
         }
     }
 }
