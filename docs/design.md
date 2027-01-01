@@ -70,6 +70,8 @@ erDiagram
     Tag ||--o{ ArticleTag : ""
     Article ||--o{ ArticleFavorite : ""
     Person ||--o{ ArticleFavorite : ""
+    Article ||--o{ ArticleBookmark : ""
+    Person ||--o{ ArticleBookmark : ""
     Person ||--o{ FollowedPeople : "Observer（フォローする側）"
     Person ||--o{ FollowedPeople : "Target（される側）"
 ```
@@ -82,6 +84,7 @@ erDiagram
 | Tags | TagId（タグ名そのもの） | |
 | ArticleTags | ArticleId + TagId | |
 | ArticleFavorites | ArticleId + PersonId | |
+| ArticleBookmarks | ArticleId + PersonId | CreatedAt |
 | FollowedPeople | ObserverId + TargetId | |
 
 - Username、Email、Slug の重複は、コードで確認しているだけで、DB の一意制約はありません。
@@ -105,12 +108,15 @@ erDiagram
 | GET /api/articles | 不要 | 記事一覧 | 200 | Articles/List |
 | GET /api/articles/feed | 要 | フォロー中の人の記事 | 200 | Articles/List |
 | GET /api/articles/drafts | 要 | 自分の下書き一覧 | 200 | Articles/List |
+| GET /api/articles/bookmarks | 要 | 自分のブックマーク一覧 | 200 | Articles/List |
 | GET /api/articles/{slug} | 不要 | 記事詳細 | 200 | Articles/Details |
 | POST /api/articles | 要 | 記事投稿 | 201 | Articles/Create |
 | PUT /api/articles/{slug} | 要（著者のみ） | 記事編集 | 200 | Articles/Edit |
 | DELETE /api/articles/{slug} | 要（著者のみ） | 記事削除 | 204 | Articles/Delete |
 | POST /api/articles/{slug}/favorite | 要 | お気に入り登録 | 200 | Favorites/Add |
 | DELETE /api/articles/{slug}/favorite | 要 | お気に入り解除 | 200 | Favorites/Delete |
+| POST /api/articles/{slug}/bookmark | 要 | ブックマーク追加 | 200 | Bookmarks/Set |
+| DELETE /api/articles/{slug}/bookmark | 要 | ブックマーク解除 | 200 | Bookmarks/Set |
 | GET /api/articles/{slug}/comments | 不要 | コメント一覧 | 200 | Comments/List |
 | POST /api/articles/{slug}/comments | 要 | コメント投稿 | 201 | Comments/Create |
 | DELETE /api/articles/{slug}/comments/{id} | 要（投稿者のみ） | コメント削除 | 204 | Comments/Delete |
@@ -128,7 +134,7 @@ erDiagram
 ### 記事
 
 - 投稿: `title`、`description`、`body` が必須です。タグは任意で、未登録のタグはその場で作ります。
-- slug: 題名を小文字にし、文字（日本語なども含む）・数字・空白・ハイフン以外を除き、45文字に切って、空白をハイフンにします。何も残らなければ `article` にします。重複したら `-1`、`-2` を付けます。`feed` と `drafts` は固定の URL と重なるため、重複と同じに扱います。
+- slug: 題名を小文字にし、文字（日本語なども含む）・数字・空白・ハイフン以外を除き、45文字に切って、空白をハイフンにします。何も残らなければ `article` にします。重複したら `-1`、`-2` を付けます。`feed`、`drafts`、`bookmarks` は固定の URL と重なるため、重複と同じに扱います。
 - 一覧: 公開日時の新しい順（下書き一覧は作成日時の新しい順）で、既定は20件です。`tag`、`author`、`favorited`、`limit`、`offset` で絞れます。本文は含みません。`articlesCount` は、絞り込み後の全件数です。
 - 記事の応答にコメントは含みません。コメントはコメント一覧の API で取得します。
 - 編集: リクエストにない項目は変えません。`tagList` は、省略なら維持、`[]` なら全削除、`null` なら 422 です。題名を変えると slug も変わります。
@@ -136,6 +142,12 @@ erDiagram
 - 下書き: 投稿か編集で `draft: true` にすると下書きになり、`false` にすると公開します。下書きは著者だけが扱え、他の人には詳細、編集、削除、コメント、お気に入りのどれも 404 です。記事一覧とフィードには出ません。下書きだけで使うタグは、タグ一覧に出ません。応答の `draft` は下書きのときだけ返します。公開日時は最初に公開した時に記録し、下書きに戻して再公開しても変えません。応答の `publishedAt` は、作成日時と異なる場合（下書きを経て公開した記事）だけ返します。
 - `favorited`: リクエストしたユーザーがお気に入りにしていれば `true` です。未ログインなら常に `false` です。`favoritesCount` は全員の件数です。
 - `author.following`: リクエストしたユーザーが著者（コメントなら投稿者）をフォローしていれば `true` です。未ログインなら常に `false` です。
+
+### ブックマーク
+
+- 本人にしか見えません。件数はなく、応答の `bookmarked` は `true` のときだけ返します。
+- 一覧は、追加した新しい順です。
+- 下書きに戻った記事は、著者以外の一覧には出ません。ブックマークは残り、再公開するとまた出ます。
 
 ### コメント、お気に入り、フォロー
 
@@ -167,7 +179,7 @@ erDiagram
 
 ## 9. テストと CI
 
-- 結合テストは51件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
+- 結合テストは54件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
 - GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。Hurl のジョブは `ubuntu-24.04` に固定しています。
 
 ## 10. 分かっている問題

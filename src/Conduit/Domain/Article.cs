@@ -26,6 +26,14 @@ public class Article
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsDraft { get; set; }
 
+    // bookmarks are private: only whether the current user has one is sent, and only when true
+    [NotMapped]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Bookmarked { get; set; }
+
+    [JsonIgnore]
+    public List<ArticleBookmark> ArticleBookmarks { get; init; } = new();
+
     public Person? Author { get; init; }
 
     // served by the comments endpoint, not part of the article in the RealWorld spec

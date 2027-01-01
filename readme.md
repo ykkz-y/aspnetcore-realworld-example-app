@@ -90,6 +90,10 @@ Beyond the RealWorld spec, an article can be saved as a draft by sending `"draft
 
 Article lists and the feed are ordered by publication date. An article published from a draft also has `publishedAt` in its response.
 
+## Bookmarks
+
+Also beyond the spec: `POST` and `DELETE /api/articles/{slug}/bookmark` add and remove a private bookmark, and `GET /api/articles/bookmarks` lists your own, newest first. `bookmarked` appears in an article response only when it is true.
+
 ## Database migrations
 
 The SQLite database is created and updated on startup with EF Core migrations. A `realworld.db` created before migrations were added cannot be updated: delete it once.
