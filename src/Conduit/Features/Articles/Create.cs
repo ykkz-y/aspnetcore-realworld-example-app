@@ -23,6 +23,8 @@ public class Create
         public string? Body { get; init; }
 
         public string[]? TagList { get; init; }
+
+        public bool Draft { get; init; }
     }
 
     public class ArticleDataValidator : AbstractValidator<ArticleData>
@@ -85,6 +87,7 @@ public class Create
                 Description = message.Article.Description,
                 Title = message.Article.Title,
                 Slug = uniqueSlug,
+                IsDraft = message.Article.Draft,
             };
             await context.Articles.AddAsync(article, cancellationToken);
 

@@ -2,6 +2,7 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Features.Articles;
 using Conduit.Infrastructure;
 using Conduit.Infrastructure.Errors;
 using FluentValidation;
@@ -28,6 +29,7 @@ public class Delete
                 await context
                     .Articles.Include(x => x.Comments)
                         .ThenInclude(x => x.Author)
+                    .VisibleTo(currentUserAccessor.GetCurrentUsername())
                     .FirstOrDefaultAsync(x => x.Slug == message.Slug, cancellationToken)
                 ?? throw new RestException(HttpStatusCode.NotFound, "article", Constants.NOT_FOUND);
 

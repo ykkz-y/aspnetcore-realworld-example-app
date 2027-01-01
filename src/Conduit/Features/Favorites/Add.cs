@@ -28,10 +28,9 @@ public class Add
             CancellationToken cancellationToken
         )
         {
-            var article = await context.Articles.FirstOrDefaultAsync(
-                x => x.Slug == message.Slug,
-                cancellationToken
-            );
+            var article = await context
+                .Articles.VisibleTo(currentUserAccessor.GetCurrentUsername())
+                .FirstOrDefaultAsync(x => x.Slug == message.Slug, cancellationToken);
 
             if (article == null)
             {

@@ -21,6 +21,11 @@ public class Article
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Body { get; set; }
 
+    // only the author can see a draft; omitted from published articles to keep the spec's shape
+    [JsonPropertyName("draft")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsDraft { get; set; }
+
     public Person? Author { get; init; }
 
     // served by the comments endpoint, not part of the article in the RealWorld spec

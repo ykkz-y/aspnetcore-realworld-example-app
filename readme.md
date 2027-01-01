@@ -84,6 +84,12 @@ All settings are optional and read from environment variables:
 | `ASPNETCORE_Conduit_ConnectionString` | Database connection string (required for `sqlserver`) | `Filename=realworld.db` |
 | `ASPNETCORE_Conduit_JwtSigningKey` | Key used to sign tokens, at least 32 bytes. Keep it secret | A random key per start, so tokens stop working on restart |
 
+## Drafts
+
+Beyond the RealWorld spec, an article can be saved as a draft by sending `"draft": true` when creating or editing it, and published with `"draft": false`. Drafts are visible only to their author and are listed by `GET /api/articles/drafts`.
+
+The database has no migrations: delete a `realworld.db` created before drafts were added, and it is recreated on the next start.
+
 ## RealWorld API spec tests
 
 The official [RealWorld API spec](https://github.com/realworld-apps/realworld) test collections ([Hurl](https://hurl.dev) and [Bruno](https://www.usebruno.com)) run against this implementation. The spec repository is vendored as the `realworld` git submodule:

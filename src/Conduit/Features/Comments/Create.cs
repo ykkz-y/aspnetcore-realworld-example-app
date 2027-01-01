@@ -36,6 +36,7 @@ public class Create
         {
             var article = await context
                 .Articles.Include(x => x.Comments)
+                .VisibleTo(currentUserAccessor.GetCurrentUsername())
                 .FirstOrDefaultAsync(x => x.Slug == message.Slug, cancellationToken);
 
             if (article == null)

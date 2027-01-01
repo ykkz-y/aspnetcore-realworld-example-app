@@ -20,7 +20,11 @@ public class List
         )
         {
             var tags = await context
-                .Tags.OrderBy(x => x.TagId)
+                // hide tags that only drafts use
+                .Tags.Where(x =>
+                    !x.ArticleTags.Any() || x.ArticleTags.Any(y => !y.Article!.IsDraft)
+                )
+                .OrderBy(x => x.TagId)
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
             return new TagsEnvelope

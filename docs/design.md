@@ -9,7 +9,7 @@
 | 項目 | 内容 |
 |---|---|
 | 実行環境 | .NET 10 / ASP.NET Core |
-| DB | 既定は SQLite（`realworld.db`）。SQL Server も指定可（下の「DB の指定」）。起動時に `EnsureCreated` で作成し、マイグレーションはない |
+| DB | 既定は SQLite（`realworld.db`）。SQL Server も指定可（下の「DB の指定」）。起動時に `EnsureCreated` で作成し、マイグレーションはない（列を増やしたときは、DB を作り直す） |
 | DB アクセス | Entity Framework Core |
 | 処理の振り分け | Mediator（ソース生成） |
 | 入力チェック | FluentValidation |
@@ -77,7 +77,7 @@ erDiagram
 | テーブル | 主キー | 主な列 |
 |---|---|---|
 | Persons | PersonId | Username, Email, Bio, Image, Hash, Salt |
-| Articles | ArticleId | Slug, Title, Description, Body, Author, CreatedAt, UpdatedAt |
+| Articles | ArticleId | Slug, Title, Description, Body, IsDraft, Author, CreatedAt, UpdatedAt |
 | Comments | CommentId | Body, AuthorId, ArticleId, CreatedAt, UpdatedAt |
 | Tags | TagId（タグ名そのもの） | |
 | ArticleTags | ArticleId + TagId | |
@@ -104,6 +104,7 @@ erDiagram
 | DELETE /api/profiles/{username}/follow | 要 | フォロー解除 | 200 | Followers/Delete |
 | GET /api/articles | 不要 | 記事一覧 | 200 | Articles/List |
 | GET /api/articles/feed | 要 | フォロー中の人の記事 | 200 | Articles/List |
+| GET /api/articles/drafts | 要 | 自分の下書き一覧 | 200 | Articles/List |
 | GET /api/articles/{slug} | 不要 | 記事詳細 | 200 | Articles/Details |
 | POST /api/articles | 要 | 記事投稿 | 201 | Articles/Create |
 | PUT /api/articles/{slug} | 要（著者のみ） | 記事編集 | 200 | Articles/Edit |
@@ -127,11 +128,12 @@ erDiagram
 ### 記事
 
 - 投稿: `title`、`description`、`body` が必須です。タグは任意で、未登録のタグはその場で作ります。
-- slug: 題名を小文字にし、文字（日本語なども含む）・数字・空白・ハイフン以外を除き、45文字に切って、空白をハイフンにします。何も残らなければ `article` にします。重複したら `-1`、`-2` を付けます。`feed` はフィードの URL と重なるため、重複と同じに扱います。
+- slug: 題名を小文字にし、文字（日本語なども含む）・数字・空白・ハイフン以外を除き、45文字に切って、空白をハイフンにします。何も残らなければ `article` にします。重複したら `-1`、`-2` を付けます。`feed` と `drafts` は固定の URL と重なるため、重複と同じに扱います。
 - 一覧: 新しい順で、既定は20件です。`tag`、`author`、`favorited`、`limit`、`offset` で絞れます。本文は含みません。`articlesCount` は、絞り込み後の全件数です。
 - 記事の応答にコメントは含みません。コメントはコメント一覧の API で取得します。
 - 編集: リクエストにない項目は変えません。`tagList` は、省略なら維持、`[]` なら全削除、`null` なら 422 です。題名を変えると slug も変わります。
 - 削除: 著者以外は 403 です。
+- 下書き: 投稿か編集で `draft: true` にすると下書きになり、`false` にすると公開します。下書きは著者だけが扱え、他の人には詳細、編集、削除、コメント、お気に入りのどれも 404 です。記事一覧とフィードには出ません。下書きだけで使うタグは、タグ一覧に出ません。応答の `draft` は下書きのときだけ返します。公開しても `createdAt` は作成した時のままなので、一覧では作成日の順に並びます。
 - `favorited`: リクエストしたユーザーがお気に入りにしていれば `true` です。未ログインなら常に `false` です。`favoritesCount` は全員の件数です。
 - `author.following`: リクエストしたユーザーが著者（コメントなら投稿者）をフォローしていれば `true` です。未ログインなら常に `false` です。
 
@@ -165,7 +167,7 @@ erDiagram
 
 ## 9. テストと CI
 
-- 結合テストは45件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
+- 結合テストは48件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
 - GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。Hurl のジョブは `ubuntu-24.04` に固定しています。
 
 ## 10. 分かっている問題
