@@ -110,7 +110,13 @@ public class Edit
                 ? (message.Model.Article.TagList ?? [])
                 : article.ArticleTags.Where(x => x.TagId is not null).Select(x => x.TagId!);
 
-            var articleTagsToCreate = GetArticleTagsToCreate(article, articleTagList);
+            var tagsToAdd = await context.Tags.GetOrAddAsync(
+                articleTagList.Where(tag => article.ArticleTags.All(x => x.TagId != tag)),
+                cancellationToken
+            );
+            var articleTagsToCreate = tagsToAdd
+                .Select(tag => new ArticleTag { Article = article, Tag = tag })
+                .ToList();
             var articleTagsToDelete = GetArticleTagsToDelete(article, articleTagList);
 
             if (
@@ -122,11 +128,6 @@ public class Edit
             {
                 article.UpdatedAt = DateTime.UtcNow;
             }
-
-            // ensure context is tracking any tags that are about to be created so that it won't attempt to insert a duplicate
-            context.Tags.AttachRange([
-                .. articleTagsToCreate.Where(x => x.Tag is not null).Select(a => a.Tag!),
-            ]);
 
             // add the new article tags
             await context.ArticleTags.AddRangeAsync(articleTagsToCreate, cancellationToken);
@@ -152,34 +153,6 @@ public class Edit
             );
 
             return new ArticleEnvelope(article);
-        }
-
-        /// <summary>
-        /// check which article tags need to be added
-        /// </summary>
-        private static List<ArticleTag> GetArticleTagsToCreate(
-            Article article,
-            IEnumerable<string> articleTagList
-        )
-        {
-            var articleTagsToCreate = new List<ArticleTag>();
-            foreach (var tag in articleTagList)
-            {
-                var at = article.ArticleTags?.FirstOrDefault(t => t.TagId == tag);
-                if (at == null)
-                {
-                    at = new ArticleTag
-                    {
-                        Article = article,
-                        ArticleId = article.ArticleId,
-                        Tag = new Tag { TagId = tag },
-                        TagId = tag,
-                    };
-                    articleTagsToCreate.Add(at);
-                }
-            }
-
-            return articleTagsToCreate;
         }
 
         /// <summary>

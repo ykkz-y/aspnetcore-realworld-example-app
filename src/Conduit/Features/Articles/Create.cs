@@ -57,19 +57,10 @@ public class Create
                 x => x.Username == currentUserAccessor.GetCurrentUsername(),
                 cancellationToken
             );
-            var tags = new List<Tag>();
-            foreach (var tag in (message.Article.TagList ?? Enumerable.Empty<string>()))
-            {
-                var t = await context.Tags.FindAsync(tag);
-                if (t == null)
-                {
-                    t = new Tag { TagId = tag };
-                    await context.Tags.AddAsync(t, cancellationToken);
-                    //save immediately for reuse
-                    await context.SaveChangesAsync(cancellationToken);
-                }
-                tags.Add(t);
-            }
+            var tags = await context.Tags.GetOrAddAsync(
+                message.Article.TagList ?? [],
+                cancellationToken
+            );
 
             // duplicate titles are allowed: each article gets a unique slug
             var uniqueSlug = await context.Articles.UniqueSlugAsync(

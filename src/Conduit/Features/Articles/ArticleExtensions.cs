@@ -26,6 +26,28 @@ public static class ArticleExtensions
         string? currentUsername
     ) => articles.Where(x => !x.IsDraft || x.Author!.Username == currentUsername);
 
+    // new tags are only tracked here; they are inserted by the next save
+    public static async Task<List<Tag>> GetOrAddAsync(
+        this DbSet<Tag> tags,
+        IEnumerable<string> names,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = new List<Tag>();
+        foreach (var name in names.Distinct())
+        {
+            var tag = await tags.FindAsync([name], cancellationToken);
+            if (tag is null)
+            {
+                tag = new Tag { TagId = name };
+                tags.Add(tag);
+            }
+            result.Add(tag);
+        }
+
+        return result;
+    }
+
     // appends -1, -2, ... while the slug is reserved or used by another article
     public static async Task<string?> UniqueSlugAsync(
         this DbSet<Article> articles,
