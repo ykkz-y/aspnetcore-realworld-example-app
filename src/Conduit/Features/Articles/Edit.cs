@@ -89,21 +89,11 @@ public class Edit
             )
             {
                 article.Title = message.Model.Article.Title;
-                var slug = article.Title.GenerateSlug();
-                // keep slugs unique when the new title collides with an existing article
-                var uniqueSlug = slug;
-                for (
-                    var i = 1;
-                    await context.Articles.AnyAsync(
-                        x => x.Slug == uniqueSlug && x.ArticleId != article.ArticleId,
-                        cancellationToken
-                    );
-                    i++
-                )
-                {
-                    uniqueSlug = $"{slug}-{i}";
-                }
-                article.Slug = uniqueSlug;
+                article.Slug = await context.Articles.UniqueSlugAsync(
+                    article.Title,
+                    article.ArticleId,
+                    cancellationToken
+                );
             }
 
             // when tagList is absent from the request the current tags are preserved

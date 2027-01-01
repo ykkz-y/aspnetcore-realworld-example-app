@@ -17,6 +17,35 @@ public static class ArticleExtensions
             .Include(x => x.ArticleTags)
             .AsNoTracking();
 
+    // GET /articles/feed would hide an article with this slug
+    private const string ReservedSlug = "feed";
+
+    // appends -1, -2, ... while the slug is reserved or used by another article
+    public static async Task<string?> UniqueSlugAsync(
+        this DbSet<Article> articles,
+        string? title,
+        int? ownArticleId,
+        CancellationToken cancellationToken
+    )
+    {
+        var slug = title.GenerateSlug();
+        var uniqueSlug = slug;
+        for (
+            var i = 1;
+            uniqueSlug == ReservedSlug
+                || await articles.AnyAsync(
+                    x => x.Slug == uniqueSlug && x.ArticleId != ownArticleId,
+                    cancellationToken
+                );
+            i++
+        )
+        {
+            uniqueSlug = $"{slug}-{i}";
+        }
+
+        return uniqueSlug;
+    }
+
     // favorited and author.following depend on who is asking; the articles must have
     // Author and ArticleFavorites loaded
     public static async Task SetViewerStateAsync(
