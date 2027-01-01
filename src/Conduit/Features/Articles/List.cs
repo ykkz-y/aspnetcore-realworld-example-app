@@ -116,6 +116,12 @@ public class List
                 article.Body = null;
             }
 
+            await context.SetFavoritedAsync(
+                articles,
+                currentUserAccessor.GetCurrentUsername(),
+                cancellationToken
+            );
+
             // populate author.following for the current user
             var currentUsername = currentUserAccessor.GetCurrentUsername();
             if (currentUsername != null)
