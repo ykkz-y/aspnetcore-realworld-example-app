@@ -23,6 +23,8 @@ public class Article
 
     public Person? Author { get; init; }
 
+    // served by the comments endpoint, not part of the article in the RealWorld spec
+    [JsonIgnore]
     public List<Comment> Comments { get; init; } = new();
 
     [NotMapped]
