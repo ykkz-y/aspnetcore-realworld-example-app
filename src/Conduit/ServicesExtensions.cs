@@ -86,6 +86,19 @@ public static class ServicesExtensions
         });
     }
 
+    // migrations are written for SQLite only; SQL Server is still created from the current model
+    public static void InitializeDatabase(this ConduitContext context)
+    {
+        if (context.Database.IsSqlite())
+        {
+            context.Database.Migrate();
+        }
+        else
+        {
+            context.Database.EnsureCreated();
+        }
+    }
+
     public static void AddJwt(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions();

@@ -90,7 +90,18 @@ Beyond the RealWorld spec, an article can be saved as a draft by sending `"draft
 
 Article lists and the feed are ordered by publication date. An article published from a draft also has `publishedAt` in its response.
 
-The database has no migrations: delete a `realworld.db` created by an earlier version, and it is recreated on the next start.
+## Database migrations
+
+The SQLite database is created and updated on startup with EF Core migrations. A `realworld.db` created before migrations were added cannot be updated: delete it once.
+
+After changing the model, add a migration:
+
+```sh
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/Conduit --output-dir Infrastructure/Migrations
+```
+
+Migrations are written for SQLite only. A SQL Server database is created from the current model and is not updated.
 
 ## RealWorld API spec tests
 

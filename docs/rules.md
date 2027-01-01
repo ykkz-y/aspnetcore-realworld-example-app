@@ -17,10 +17,11 @@
 1. `docs/changes/NNN-内容.md` を作り、目的と、設計のどこが変わるかを先に書く。
 2. `study` から作業用ブランチを作る。
 3. テストを追加し、実装する。
-4. [design.md](design.md) を直す。コードと同じコミットに入れる。
-5. テストがすべて通ることを確かめる。
-6. 改修の記録に、結果と学んだことを書き足す。
-7. `study` へ `git merge --no-ff` で取り込む。
+4. テーブルや列を変えたときは、マイグレーションを追加する（`dotnet ef migrations add <名前> --project src/Conduit --output-dir Infrastructure/Migrations`）。データが消える操作がないか、生成されたコードを読む。
+5. [design.md](design.md) を直す。コードと同じコミットに入れる。
+6. テストがすべて通ることを確かめる。
+7. 改修の記録に、結果と学んだことを書き足す。
+8. `study` へ `git merge --no-ff` で取り込む。
 
 ## 改修の記録の書式
 
