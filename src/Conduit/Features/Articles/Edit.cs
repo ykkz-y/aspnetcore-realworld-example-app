@@ -146,6 +146,12 @@ public class Edit
                 throw new RestException(HttpStatusCode.NotFound, "article", Constants.NOT_FOUND);
             }
 
+            await context.SetFavoritedAsync(
+                [article],
+                currentUserAccessor.GetCurrentUsername(),
+                cancellationToken
+            );
+
             return new ArticleEnvelope(article);
         }
 
