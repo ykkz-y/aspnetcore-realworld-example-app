@@ -87,6 +87,11 @@ public class Edit
             article.Description = message.Model.Article.Description ?? article.Description;
             article.Body = message.Model.Article.Body ?? article.Body;
             article.IsDraft = message.Model.Article.Draft ?? article.IsDraft;
+            if (!article.IsDraft)
+            {
+                // kept when an article goes back to draft and is published again
+                article.PublishedAt ??= DateTime.UtcNow;
+            }
             if (
                 !string.IsNullOrEmpty(message.Model.Article.Title)
                 && message.Model.Article.Title != article.Title

@@ -115,7 +115,9 @@ public class List
             }
 
             var articles = await queryable
-                .OrderByDescending(x => x.CreatedAt)
+                // drafts have no publication date to sort by
+                .OrderByDescending(x => message.IsDraftList ? x.CreatedAt : x.PublishedAt)
+                .ThenByDescending(x => x.CreatedAt)
                 .ThenByDescending(x => x.ArticleId)
                 .Skip(message.Offset ?? 0)
                 .Take(message.Limit ?? 20)

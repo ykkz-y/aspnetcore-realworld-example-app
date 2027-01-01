@@ -78,12 +78,14 @@ public class Create
                 cancellationToken
             );
 
+            var now = DateTime.UtcNow;
             var article = new Article
             {
                 Author = author,
                 Body = message.Article.Body,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
+                CreatedAt = now,
+                UpdatedAt = now,
+                PublishedAt = message.Article.Draft ? null : now,
                 Description = message.Article.Description,
                 Title = message.Article.Title,
                 Slug = uniqueSlug,

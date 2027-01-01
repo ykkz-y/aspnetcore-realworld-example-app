@@ -77,7 +77,7 @@ erDiagram
 | テーブル | 主キー | 主な列 |
 |---|---|---|
 | Persons | PersonId | Username, Email, Bio, Image, Hash, Salt |
-| Articles | ArticleId | Slug, Title, Description, Body, IsDraft, Author, CreatedAt, UpdatedAt |
+| Articles | ArticleId | Slug, Title, Description, Body, IsDraft, Author, CreatedAt, UpdatedAt, PublishedAt |
 | Comments | CommentId | Body, AuthorId, ArticleId, CreatedAt, UpdatedAt |
 | Tags | TagId（タグ名そのもの） | |
 | ArticleTags | ArticleId + TagId | |
@@ -129,11 +129,11 @@ erDiagram
 
 - 投稿: `title`、`description`、`body` が必須です。タグは任意で、未登録のタグはその場で作ります。
 - slug: 題名を小文字にし、文字（日本語なども含む）・数字・空白・ハイフン以外を除き、45文字に切って、空白をハイフンにします。何も残らなければ `article` にします。重複したら `-1`、`-2` を付けます。`feed` と `drafts` は固定の URL と重なるため、重複と同じに扱います。
-- 一覧: 新しい順で、既定は20件です。`tag`、`author`、`favorited`、`limit`、`offset` で絞れます。本文は含みません。`articlesCount` は、絞り込み後の全件数です。
+- 一覧: 公開日時の新しい順（下書き一覧は作成日時の新しい順）で、既定は20件です。`tag`、`author`、`favorited`、`limit`、`offset` で絞れます。本文は含みません。`articlesCount` は、絞り込み後の全件数です。
 - 記事の応答にコメントは含みません。コメントはコメント一覧の API で取得します。
 - 編集: リクエストにない項目は変えません。`tagList` は、省略なら維持、`[]` なら全削除、`null` なら 422 です。題名を変えると slug も変わります。
 - 削除: 著者以外は 403 です。
-- 下書き: 投稿か編集で `draft: true` にすると下書きになり、`false` にすると公開します。下書きは著者だけが扱え、他の人には詳細、編集、削除、コメント、お気に入りのどれも 404 です。記事一覧とフィードには出ません。下書きだけで使うタグは、タグ一覧に出ません。応答の `draft` は下書きのときだけ返します。公開しても `createdAt` は作成した時のままなので、一覧では作成日の順に並びます。
+- 下書き: 投稿か編集で `draft: true` にすると下書きになり、`false` にすると公開します。下書きは著者だけが扱え、他の人には詳細、編集、削除、コメント、お気に入りのどれも 404 です。記事一覧とフィードには出ません。下書きだけで使うタグは、タグ一覧に出ません。応答の `draft` は下書きのときだけ返します。公開日時は最初に公開した時に記録し、下書きに戻して再公開しても変えません。応答の `publishedAt` は、作成日時と異なる場合（下書きを経て公開した記事）だけ返します。
 - `favorited`: リクエストしたユーザーがお気に入りにしていれば `true` です。未ログインなら常に `false` です。`favoritesCount` は全員の件数です。
 - `author.following`: リクエストしたユーザーが著者（コメントなら投稿者）をフォローしていれば `true` です。未ログインなら常に `false` です。
 
@@ -167,7 +167,7 @@ erDiagram
 
 ## 9. テストと CI
 
-- 結合テストは48件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
+- 結合テストは50件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
 - GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。Hurl のジョブは `ubuntu-24.04` に固定しています。
 
 ## 10. 分かっている問題
