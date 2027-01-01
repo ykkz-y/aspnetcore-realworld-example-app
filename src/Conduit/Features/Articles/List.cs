@@ -18,7 +18,8 @@ public class List
         int? Limit,
         int? Offset,
         bool IsFeed = false,
-        bool IsDraftList = false
+        bool IsDraftList = false,
+        bool IsBookmarkList = false
     ) : IRequest<ArticlesEnvelope>;
 
     public class QueryHandler(ConduitContext context, ICurrentUserAccessor currentUserAccessor)
@@ -37,9 +38,27 @@ public class List
                 var username = currentUserAccessor.GetCurrentUsername();
                 queryable = queryable.Where(x => x.IsDraft && x.Author!.Username == username);
             }
+            else if (message.IsBookmarkList)
+            {
+                // an article that went back to draft stays hidden from everyone but its author
+                queryable = queryable.VisibleTo(currentUserAccessor.GetCurrentUsername());
+            }
             else
             {
                 queryable = queryable.Where(x => !x.IsDraft);
+            }
+
+            var bookmarkOwnerId = 0;
+            if (message.IsBookmarkList)
+            {
+                var username = currentUserAccessor.GetCurrentUsername();
+                bookmarkOwnerId = await context
+                    .Persons.Where(x => x.Username == username)
+                    .Select(x => x.PersonId)
+                    .FirstOrDefaultAsync(cancellationToken);
+                queryable = queryable.Where(x =>
+                    x.ArticleBookmarks.Any(y => y.PersonId == bookmarkOwnerId)
+                );
             }
 
             if (message.IsFeed && currentUserAccessor.GetCurrentUsername() != null)
@@ -114,10 +133,17 @@ public class List
                 }
             }
 
-            var articles = await queryable
-                // drafts have no publication date to sort by
-                .OrderByDescending(x => message.IsDraftList ? x.CreatedAt : x.PublishedAt)
-                .ThenByDescending(x => x.CreatedAt)
+            // bookmarks: newest bookmark first. drafts have no publication date to sort by
+            var ordered = message.IsBookmarkList
+                ? queryable.OrderByDescending(x =>
+                    x.ArticleBookmarks.Where(y => y.PersonId == bookmarkOwnerId)
+                        .Select(y => y.CreatedAt)
+                        .FirstOrDefault()
+                )
+                : queryable
+                    .OrderByDescending(x => message.IsDraftList ? x.CreatedAt : x.PublishedAt)
+                    .ThenByDescending(x => x.CreatedAt);
+            var articles = await ordered
                 .ThenByDescending(x => x.ArticleId)
                 .Skip(message.Offset ?? 0)
                 .Take(message.Limit ?? 20)

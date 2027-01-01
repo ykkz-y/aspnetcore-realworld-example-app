@@ -58,6 +58,24 @@ namespace Conduit.Infrastructure.Migrations
                     b.ToTable("Articles");
                 });
 
+            modelBuilder.Entity("Conduit.Domain.ArticleBookmark", b =>
+                {
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PersonId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ArticleId", "PersonId");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("ArticleBookmarks");
+                });
+
             modelBuilder.Entity("Conduit.Domain.ArticleFavorite", b =>
                 {
                     b.Property<int>("ArticleId")
@@ -184,6 +202,25 @@ namespace Conduit.Infrastructure.Migrations
                     b.Navigation("Author");
                 });
 
+            modelBuilder.Entity("Conduit.Domain.ArticleBookmark", b =>
+                {
+                    b.HasOne("Conduit.Domain.Article", "Article")
+                        .WithMany("ArticleBookmarks")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Conduit.Domain.Person", "Person")
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("Person");
+                });
+
             modelBuilder.Entity("Conduit.Domain.ArticleFavorite", b =>
                 {
                     b.HasOne("Conduit.Domain.Article", "Article")
@@ -262,6 +299,8 @@ namespace Conduit.Infrastructure.Migrations
 
             modelBuilder.Entity("Conduit.Domain.Article", b =>
                 {
+                    b.Navigation("ArticleBookmarks");
+
                     b.Navigation("ArticleFavorites");
 
                     b.Navigation("ArticleTags");

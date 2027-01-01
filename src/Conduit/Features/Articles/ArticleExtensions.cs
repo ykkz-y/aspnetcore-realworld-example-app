@@ -17,8 +17,8 @@ public static class ArticleExtensions
             .Include(x => x.ArticleTags)
             .AsNoTracking();
 
-    // GET /articles/feed and /articles/drafts would hide articles with these slugs
-    private static bool IsReservedSlug(string? slug) => slug is "feed" or "drafts";
+    // GET /articles/feed, /drafts and /bookmarks would hide articles with these slugs
+    private static bool IsReservedSlug(string? slug) => slug is "feed" or "drafts" or "bookmarks";
 
     // drafts do not exist for anyone but their author
     public static IQueryable<Article> VisibleTo(
@@ -52,7 +52,7 @@ public static class ArticleExtensions
         return uniqueSlug;
     }
 
-    // favorited and author.following depend on who is asking; the articles must have
+    // favorited, bookmarked and author.following depend on who is asking; the articles must have
     // Author and ArticleFavorites loaded
     public static async Task SetViewerStateAsync(
         this ConduitContext context,
@@ -71,9 +71,16 @@ public static class ArticleExtensions
             .Select(x => (int?)x.PersonId)
             .FirstOrDefaultAsync(cancellationToken);
 
+        var articleIds = articles.Select(x => x.ArticleId).ToList();
+        var bookmarkedIds = await context
+            .ArticleBookmarks.Where(x => x.PersonId == personId && articleIds.Contains(x.ArticleId))
+            .Select(x => x.ArticleId)
+            .ToListAsync(cancellationToken);
+
         foreach (var article in articles)
         {
             article.Favorited = article.ArticleFavorites.Any(x => x.PersonId == personId);
+            article.Bookmarked = bookmarkedIds.Contains(article.ArticleId);
         }
 
         await context.SetFollowingAsync(
