@@ -28,10 +28,9 @@ public class Delete
         )
         {
             var article =
-                await context.Articles.FirstOrDefaultAsync(
-                    x => x.Slug == message.Slug,
-                    cancellationToken
-                )
+                await context
+                    .Articles.VisibleTo(currentUserAccessor.GetCurrentUsername())
+                    .FirstOrDefaultAsync(x => x.Slug == message.Slug, cancellationToken)
                 ?? throw new RestException(HttpStatusCode.NotFound, "article", Constants.NOT_FOUND);
 
             var person = await context.Persons.FirstOrDefaultAsync(

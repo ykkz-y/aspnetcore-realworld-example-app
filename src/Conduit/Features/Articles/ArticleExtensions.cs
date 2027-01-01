@@ -17,8 +17,14 @@ public static class ArticleExtensions
             .Include(x => x.ArticleTags)
             .AsNoTracking();
 
-    // GET /articles/feed would hide an article with this slug
-    private const string ReservedSlug = "feed";
+    // GET /articles/feed and /articles/drafts would hide articles with these slugs
+    private static bool IsReservedSlug(string? slug) => slug is "feed" or "drafts";
+
+    // drafts do not exist for anyone but their author
+    public static IQueryable<Article> VisibleTo(
+        this IQueryable<Article> articles,
+        string? currentUsername
+    ) => articles.Where(x => !x.IsDraft || x.Author!.Username == currentUsername);
 
     // appends -1, -2, ... while the slug is reserved or used by another article
     public static async Task<string?> UniqueSlugAsync(
@@ -32,7 +38,7 @@ public static class ArticleExtensions
         var uniqueSlug = slug;
         for (
             var i = 1;
-            uniqueSlug == ReservedSlug
+            IsReservedSlug(uniqueSlug)
                 || await articles.AnyAsync(
                     x => x.Slug == uniqueSlug && x.ArticleId != ownArticleId,
                     cancellationToken

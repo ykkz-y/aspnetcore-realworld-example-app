@@ -28,6 +28,7 @@ public class Details
         {
             var article = await context
                 .Articles.GetAllData()
+                .VisibleTo(currentUserAccessor.GetCurrentUsername())
                 .FirstOrDefaultAsync(x => x.Slug == message.Slug, cancellationToken);
 
             if (article == null)

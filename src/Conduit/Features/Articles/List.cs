@@ -17,7 +17,8 @@ public class List
         string? FavoritedUsername,
         int? Limit,
         int? Offset,
-        bool IsFeed = false
+        bool IsFeed = false,
+        bool IsDraftList = false
     ) : IRequest<ArticlesEnvelope>;
 
     public class QueryHandler(ConduitContext context, ICurrentUserAccessor currentUserAccessor)
@@ -29,6 +30,17 @@ public class List
         )
         {
             var queryable = context.Articles.GetAllData();
+
+            // lists contain published articles, except the list of the current user's drafts
+            if (message.IsDraftList)
+            {
+                var username = currentUserAccessor.GetCurrentUsername();
+                queryable = queryable.Where(x => x.IsDraft && x.Author!.Username == username);
+            }
+            else
+            {
+                queryable = queryable.Where(x => !x.IsDraft);
+            }
 
             if (message.IsFeed && currentUserAccessor.GetCurrentUsername() != null)
             {

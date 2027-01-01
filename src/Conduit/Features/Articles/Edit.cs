@@ -28,6 +28,8 @@ public class Edit
 
         public string? Body { get; set; }
 
+        public bool? Draft { get; set; }
+
         public string[]? TagList
         {
             get => _tagList;
@@ -68,6 +70,7 @@ public class Edit
             var article = await context
                 .Articles.Include(x => x.ArticleTags) // include also the article tags since they also need to be updated
                 .Include(x => x.Author)
+                .VisibleTo(currentUserAccessor.GetCurrentUsername())
                 .Where(x => x.Slug == message.Slug)
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -83,6 +86,7 @@ public class Edit
 
             article.Description = message.Model.Article.Description ?? article.Description;
             article.Body = message.Model.Article.Body ?? article.Body;
+            article.IsDraft = message.Model.Article.Draft ?? article.IsDraft;
             if (
                 !string.IsNullOrEmpty(message.Model.Article.Title)
                 && message.Model.Article.Title != article.Title

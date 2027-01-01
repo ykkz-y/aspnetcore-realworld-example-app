@@ -26,6 +26,7 @@ public class Delete
             var article =
                 await context
                     .Articles.Include(x => x.Author)
+                    .VisibleTo(currentUserAccessor.GetCurrentUsername())
                     .FirstOrDefaultAsync(x => x.Slug == message.Slug, cancellationToken)
                 ?? throw new RestException(HttpStatusCode.NotFound, "article", Constants.NOT_FOUND);
 
