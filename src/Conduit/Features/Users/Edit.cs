@@ -104,8 +104,11 @@ public class Edit
                 .WithMessage(Constants.BLANK)
                 .When(x => x.User.UsernameSet);
             RuleFor(x => x.User.Email)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .WithMessage(Constants.BLANK)
+                .EmailAddress()
+                .WithMessage(Constants.INVALID)
                 .When(x => x.User.EmailSet);
             RuleFor(x => x.User.Password)
                 .NotEmpty()
