@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Infrastructure;
@@ -58,14 +59,20 @@ public class Login
                 throw new RestException(HttpStatusCode.Unauthorized, "credentials", "invalid");
             }
 
-            var hash = await passwordHasher.Hash(
-                message.User.Password ?? throw new InvalidOperationException(),
-                person.Salt
-            );
+            var password = message.User.Password ?? throw new InvalidOperationException();
 
-            if (!person.Hash.SequenceEqual(hash))
+            if (!await passwordHasher.Verify(password, person.Salt, person.Hash))
             {
                 throw new RestException(HttpStatusCode.Unauthorized, "credentials", "invalid");
+            }
+
+            // move hashes in the old format to the current one while the password is known
+            if (passwordHasher.NeedsRehash(person.Hash))
+            {
+                var salt = RandomNumberGenerator.GetBytes(16);
+                person.Hash = await passwordHasher.Hash(password, salt);
+                person.Salt = salt;
+                await context.SaveChangesAsync(cancellationToken);
             }
 
             var user = mapper.PersonToUser(person);
