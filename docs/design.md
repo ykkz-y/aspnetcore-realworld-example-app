@@ -36,7 +36,7 @@ src/Conduit/
   Domain/                テーブルに対応するクラス
   Features/<機能>/       機能ごとの Controller、処理、入力チェック
   Infrastructure/        DbContext、認証、エラー処理などの共通部品
-tests/Conduit.IntegrationTests/  結合テスト（InMemory DB）
+tests/Conduit.IntegrationTests/  結合テスト（InMemory DB と SQLite）
 build/                   ビルド用の C# プロジェクト
 ```
 
@@ -57,7 +57,8 @@ flowchart TD
 ```
 
 - すべての URL の先頭に `/api` が付きます（設定 `ApiPrefix` で変更可能）。
-- トランザクションは、読み取りだけの操作にもかかります。
+- トランザクションは、読み取りだけの操作にもかかります。SQLite では `BEGIN IMMEDIATE` になり、要求は1件ずつ処理されます。SQL Server では `ReadCommitted` です。
+- 同時の要求と競合したとき（一意制約の違反、または消す行がすでにない）は、ロールバックして Handler を最初からやり直します。最大10回で、それでも競合すれば 500 です。やり直すため、Handler では DB 以外への副作用（メール送信など）を起こさないでください。
 
 ## 4. データ
 
@@ -87,9 +88,17 @@ erDiagram
 | ArticleBookmarks | ArticleId + PersonId | CreatedAt |
 | FollowedPeople | ObserverId + TargetId | |
 
-- Username、Email、Slug の重複は、コードで確認しているだけで、DB の一意制約はありません。
+- Username、Email、Slug には、それぞれ一意インデックスがあります。`null` は重複とみなしません。
+- SQL Server では、一意インデックスのある列は450文字までです。一意インデックスを導入する前に作った SQL Server の DB には付かないため、作り直すか、手で追加します。
 - `FollowedPeople` から `Persons` への参照は、連鎖削除しません（Restrict）。
 - 日時は UTC で保存します。
+- 一意インデックスを導入する前の SQLite の DB に重複があると、起動時のマイグレーションが `UNIQUE constraint failed: Persons.Email` のようなエラーで止まります。データは変わりません。次の SQL で重複を探し、手で直してから起動し直します（`Username` と、`Articles` の `Slug` も同じ）。
+
+  ```sql
+  SELECT PersonId, Username, Email FROM Persons
+  WHERE Email IN (SELECT Email FROM Persons GROUP BY Email HAVING COUNT(*) > 1);
+  ```
+
 - `Person.Followers` は「この人がフォローしている行」、`Person.Following` は「この人をフォローしている行」で、名前と中身が逆です。
 
 ## 5. API 一覧
@@ -179,9 +188,10 @@ erDiagram
 
 ## 9. テストと CI
 
-- 結合テストは54件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
+- 結合テストは64件です。多くは InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。同時の要求とマイグレーションは SQLite で確かめます。SQL Server を使うテストはありません。
 - GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。Hurl のジョブは `ubuntu-24.04` に固定しています。
 
 ## 10. 分かっている問題
 
-現在、記録している問題はありません。
+- 記事の編集で、まだ登録されていないタグを付けると 500 になります。
+- 投稿か編集で、`tagList` に同じタグを2回書くと 500 になります。

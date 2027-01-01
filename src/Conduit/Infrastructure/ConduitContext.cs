@@ -21,6 +21,14 @@ public class ConduitContext(DbContextOptions options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // the handlers check for duplicates first, but a concurrent request can commit in between
+        modelBuilder.Entity<Person>(b =>
+        {
+            b.HasIndex(x => x.Username).IsUnique();
+            b.HasIndex(x => x.Email).IsUnique();
+        });
+        modelBuilder.Entity<Article>().HasIndex(x => x.Slug).IsUnique();
+
         // timestamps are stored as UTC; restore the DateTimeKind lost by providers like SQLite so
         // they serialize with the trailing 'Z' the RealWorld spec relies on
         modelBuilder.Entity<Article>(b =>
