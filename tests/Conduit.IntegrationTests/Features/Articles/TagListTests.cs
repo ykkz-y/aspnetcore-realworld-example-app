@@ -1,6 +1,8 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Conduit.Features.Articles;
+using Conduit.Infrastructure.Errors;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using UserFeature = Conduit.Features.Users;
@@ -64,5 +66,31 @@ public class TagListTests : SqliteFixture
         await Create("kept");
 
         Assert.Equal(["kept", "new"], await Edit("new", "kept", "new", "kept"));
+    }
+
+    [Fact]
+    public async Task Expect_Create_To_Reject_Null_Tag()
+    {
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Create("a", null!));
+
+        AssertInvalidTagList(ex);
+    }
+
+    [Fact]
+    public async Task Expect_Edit_To_Reject_Null_Tag()
+    {
+        await Create("kept");
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Edit("new", null!));
+
+        AssertInvalidTagList(ex);
+        Assert.Equal(["kept"], await StoredTags());
+    }
+
+    private static void AssertInvalidTagList(ValidationException exception)
+    {
+        var error = Assert.Single(exception.Errors);
+        Assert.EndsWith(".TagList", error.PropertyName);
+        Assert.Equal(Constants.INVALID, error.ErrorMessage);
     }
 }

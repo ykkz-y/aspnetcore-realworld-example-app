@@ -56,6 +56,11 @@ public class Edit
             RuleFor(x => x.Model.Article.TagList)
                 .NotNull()
                 .When(x => x.Model.Article is { TagListSet: true });
+            // checked as a whole so that the error is reported as tagList, not tagList[0]
+            RuleFor(x => x.Model.Article.TagList)
+                .Must(x => !x.Contains(null))
+                .When(x => x.Model.Article is { TagList: not null })
+                .WithMessage(Constants.INVALID);
         }
     }
 

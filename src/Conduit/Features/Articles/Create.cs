@@ -34,6 +34,11 @@ public class Create
             RuleFor(x => x.Title).NotEmpty().WithMessage(Constants.BLANK);
             RuleFor(x => x.Description).NotEmpty().WithMessage(Constants.BLANK);
             RuleFor(x => x.Body).NotEmpty().WithMessage(Constants.BLANK);
+            // checked as a whole so that the error is reported as tagList, not tagList[0]
+            RuleFor(x => x.TagList)
+                .Must(x => !x.Contains(null))
+                .When(x => x.TagList is not null)
+                .WithMessage(Constants.INVALID);
         }
     }
 
