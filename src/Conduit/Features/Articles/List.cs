@@ -116,25 +116,11 @@ public class List
                 article.Body = null;
             }
 
-            await context.SetFavoritedAsync(
+            await context.SetViewerStateAsync(
                 articles,
                 currentUserAccessor.GetCurrentUsername(),
                 cancellationToken
             );
-
-            // populate author.following for the current user
-            var currentUsername = currentUserAccessor.GetCurrentUsername();
-            if (currentUsername != null)
-            {
-                var followedIds = await context
-                    .FollowedPeople.Where(x => x.Observer!.Username == currentUsername)
-                    .Select(x => x.TargetId)
-                    .ToListAsync(cancellationToken);
-                foreach (var author in articles.Select(x => x.Author))
-                {
-                    author?.IsFollowedByCurrentUser = followedIds.Contains(author.PersonId);
-                }
-            }
 
             return new ArticlesEnvelope { Articles = articles, ArticlesCount = queryable.Count() };
         }

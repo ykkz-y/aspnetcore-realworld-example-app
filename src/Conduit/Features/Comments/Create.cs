@@ -3,6 +3,7 @@ using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Domain;
+using Conduit.Features.Articles;
 using Conduit.Infrastructure;
 using Conduit.Infrastructure.Errors;
 using FluentValidation;
@@ -59,6 +60,12 @@ public class Create
             article.Comments.Add(comment);
 
             await context.SaveChangesAsync(cancellationToken);
+
+            await context.SetFollowingAsync(
+                [author],
+                currentUserAccessor.GetCurrentUsername(),
+                cancellationToken
+            );
 
             return new CommentEnvelope(comment);
         }

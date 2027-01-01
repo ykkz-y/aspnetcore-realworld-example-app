@@ -34,7 +34,7 @@ public class Details
             {
                 throw new RestException(HttpStatusCode.NotFound, "article", Constants.NOT_FOUND);
             }
-            await context.SetFavoritedAsync(
+            await context.SetViewerStateAsync(
                 [article],
                 currentUserAccessor.GetCurrentUsername(),
                 cancellationToken

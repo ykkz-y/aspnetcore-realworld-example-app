@@ -1,6 +1,8 @@
+using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Features.Articles;
 using Conduit.Infrastructure;
 using Conduit.Infrastructure.Errors;
 using Mediator;
@@ -12,7 +14,8 @@ public class List
 {
     public record Query(string Slug) : IRequest<CommentsEnvelope>;
 
-    public class QueryHandler(ConduitContext context) : IRequestHandler<Query, CommentsEnvelope>
+    public class QueryHandler(ConduitContext context, ICurrentUserAccessor currentUserAccessor)
+        : IRequestHandler<Query, CommentsEnvelope>
     {
         public async ValueTask<CommentsEnvelope> Handle(
             Query message,
@@ -28,6 +31,12 @@ public class List
             {
                 throw new RestException(HttpStatusCode.NotFound, "article", Constants.NOT_FOUND);
             }
+
+            await context.SetFollowingAsync(
+                article.Comments.Select(x => x.Author),
+                currentUserAccessor.GetCurrentUsername(),
+                cancellationToken
+            );
 
             return new CommentsEnvelope(article.Comments);
         }

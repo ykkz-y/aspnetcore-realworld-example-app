@@ -100,6 +100,12 @@ public class Create
 
             await context.SaveChangesAsync(cancellationToken);
 
+            await context.SetViewerStateAsync(
+                [article],
+                currentUserAccessor.GetCurrentUsername(),
+                cancellationToken
+            );
+
             return new ArticleEnvelope(article);
         }
     }
