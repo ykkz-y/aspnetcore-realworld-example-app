@@ -7,6 +7,8 @@ using FluentValidation;
 using Mediator;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -39,6 +41,47 @@ public static class ServicesExtensions
         services.AddScoped<ICurrentUserAccessor, CurrentUserAccessor>();
         services.AddScoped<IProfileReader, ProfileReader>();
         services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+    }
+
+    // docker-compose.yml passes ASPNETCORE_Conduit_*; WebApplication strips the ASPNETCORE_ prefix
+    public static void AddConduitDbContext(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
+        // docker-compose passes an empty string when the variable is not set on the host
+        var provider = configuration["Conduit_DatabaseProvider"];
+        provider = string.IsNullOrWhiteSpace(provider)
+            ? "sqlite"
+            : provider.Trim().ToLowerInvariant();
+
+        var connectionString = configuration["Conduit_ConnectionString"];
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            connectionString =
+                provider == "sqlite"
+                    ? "Filename=realworld.db"
+                    : throw new InvalidOperationException(
+                        "Conduit_ConnectionString is required for " + provider
+                    );
+        }
+
+        services.AddDbContext<ConduitContext>(options =>
+        {
+            switch (provider)
+            {
+                case "sqlite":
+                    options.UseSqlite(connectionString);
+                    break;
+                case "sqlserver":
+                    options.UseSqlServer(connectionString);
+                    break;
+                default:
+                    throw new InvalidOperationException(
+                        "Database provider unknown. Please check configuration"
+                    );
+            }
+        });
     }
 
     public static void AddJwt(this IServiceCollection services)

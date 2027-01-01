@@ -9,7 +9,7 @@
 | 項目 | 内容 |
 |---|---|
 | 実行環境 | .NET 10 / ASP.NET Core |
-| DB | SQLite（`realworld.db`）。起動時に `EnsureCreated` で作成し、マイグレーションはない |
+| DB | 既定は SQLite（`realworld.db`）。SQL Server も指定可（下の「DB の指定」）。起動時に `EnsureCreated` で作成し、マイグレーションはない |
 | DB アクセス | Entity Framework Core |
 | 処理の振り分け | Mediator（ソース生成） |
 | 入力チェック | FluentValidation |
@@ -17,6 +17,15 @@
 | 認証 | JWT（HMAC-SHA256） |
 | ログ | Serilog（コンソール） |
 | API 仕様の画面 | Swagger（`/swagger`） |
+
+### DB の指定
+
+| 環境変数 | 内容 | 省略時 |
+|---|---|---|
+| `ASPNETCORE_Conduit_DatabaseProvider` | `sqlite` か `sqlserver` | `sqlite` |
+| `ASPNETCORE_Conduit_ConnectionString` | 接続文字列 | `Filename=realworld.db`（`sqlserver` では指定が必須） |
+
+空文字は省略と同じです。
 
 ## 2. 構成
 
@@ -156,12 +165,11 @@ erDiagram
 
 ## 9. テストと CI
 
-- 結合テストは34件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
+- 結合テストは39件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
 - GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。Hurl のジョブは `ubuntu-24.04` に固定しています。
 
 ## 10. 分かっている問題
 
 | 番号 | 内容 | 確認方法 |
 |---|---|---|
-| 5 | DB の種類と接続先は固定で、`docker-compose.yml` の環境変数は効かない | コードを読んで判断 |
 | 6 | 署名鍵がソースにあり、パスワードのハッシュ方式も弱い。公開サーバーでは使えない | コードを読んで判断 |
