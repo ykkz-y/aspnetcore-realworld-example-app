@@ -67,11 +67,18 @@ builder
 
 builder.Services.AddConduit();
 
-builder.Services.AddJwt();
+builder.Services.AddJwt(builder.Configuration);
 
 var app = builder.Build();
 
 app.Services.GetRequiredService<ILoggerFactory>().AddSerilogLogging();
+
+if (string.IsNullOrWhiteSpace(app.Configuration["Conduit_JwtSigningKey"]))
+{
+    app.Logger.LogWarning(
+        "Conduit_JwtSigningKey is not set. Using a random key: tokens expire on restart."
+    );
+}
 
 app.UseMiddleware<ErrorHandlingMiddleware>();
 

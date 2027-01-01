@@ -1,4 +1,6 @@
 using System;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using Conduit.Features.Profiles;
 using Conduit.Infrastructure;
@@ -84,13 +86,11 @@ public static class ServicesExtensions
         });
     }
 
-    public static void AddJwt(this IServiceCollection services)
+    public static void AddJwt(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions();
 
-        var signingKey = new SymmetricSecurityKey(
-            "somethinglongerforthisdumbalgorithmisrequired"u8.ToArray()
-        );
+        var signingKey = new SymmetricSecurityKey(GetSigningKey(configuration));
         var signingCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
         var issuer = "issuer";
         var audience = "audience";
@@ -148,6 +148,26 @@ public static class ServicesExtensions
                     },
                 };
             });
+    }
+
+    private static byte[] GetSigningKey(IConfiguration configuration)
+    {
+        // HMAC-SHA256 needs a key of at least 256 bits
+        const int minimumBytes = 32;
+
+        var configured = configuration["Conduit_JwtSigningKey"];
+        if (string.IsNullOrWhiteSpace(configured))
+        {
+            // without a configured key, tokens stop working when the application restarts
+            return RandomNumberGenerator.GetBytes(minimumBytes);
+        }
+
+        var key = Encoding.UTF8.GetBytes(configured);
+        return key.Length >= minimumBytes
+            ? key
+            : throw new InvalidOperationException(
+                $"Conduit_JwtSigningKey must be at least {minimumBytes} bytes"
+            );
     }
 
     public static void AddSerilogLogging(this ILoggerFactory loggerFactory)

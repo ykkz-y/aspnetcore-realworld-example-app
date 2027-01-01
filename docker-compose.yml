@@ -4,5 +4,6 @@ services:
     environment:
      - ASPNETCORE_Conduit_DatabaseProvider=${ASPNETCORE_Conduit_DatabaseProvider}
      - ASPNETCORE_Conduit_ConnectionString=${ASPNETCORE_Conduit_ConnectionString}
+     - ASPNETCORE_Conduit_JwtSigningKey=${ASPNETCORE_Conduit_JwtSigningKey}
     ports:
      - "8080:8080"

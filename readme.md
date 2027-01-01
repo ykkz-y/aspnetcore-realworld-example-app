@@ -74,6 +74,16 @@ Run the API with `make run-local`. Swagger is available at:
 
 `http://localhost:5000/swagger`
 
+## Configuration
+
+All settings are optional and read from environment variables:
+
+| Variable | Description | Default |
+|---|---|---|
+| `ASPNETCORE_Conduit_DatabaseProvider` | `sqlite` or `sqlserver` | `sqlite` |
+| `ASPNETCORE_Conduit_ConnectionString` | Database connection string (required for `sqlserver`) | `Filename=realworld.db` |
+| `ASPNETCORE_Conduit_JwtSigningKey` | Key used to sign tokens, at least 32 bytes. Keep it secret | A random key per start, so tokens stop working on restart |
+
 ## RealWorld API spec tests
 
 The official [RealWorld API spec](https://github.com/realworld-apps/realworld) test collections ([Hurl](https://hurl.dev) and [Bruno](https://www.usebruno.com)) run against this implementation. The spec repository is vendored as the `realworld` git submodule:
