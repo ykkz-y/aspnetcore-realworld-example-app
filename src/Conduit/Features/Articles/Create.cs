@@ -69,17 +69,12 @@ public class Create
                 tags.Add(t);
             }
 
-            var slug = message.Article.Title.GenerateSlug();
             // duplicate titles are allowed: each article gets a unique slug
-            var uniqueSlug = slug;
-            for (
-                var i = 1;
-                await context.Articles.AnyAsync(x => x.Slug == uniqueSlug, cancellationToken);
-                i++
-            )
-            {
-                uniqueSlug = $"{slug}-{i}";
-            }
+            var uniqueSlug = await context.Articles.UniqueSlugAsync(
+                message.Article.Title,
+                null,
+                cancellationToken
+            );
 
             var article = new Article
             {
