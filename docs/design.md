@@ -1,0 +1,168 @@
+# 設計書
+
+この文書は、今のコードがどう動くかを書いたものです。コードを変えたら、同じコミットでこの文書も直します。直し方は [rules.md](rules.md) を参照してください。
+
+## 1. 概要
+
+ブログサービス「Conduit」のバックエンド API です。[RealWorld](https://github.com/realworld-apps/realworld) の仕様に沿っていて、画面はありません。
+
+| 項目 | 内容 |
+|---|---|
+| 実行環境 | .NET 10 / ASP.NET Core |
+| DB | SQLite（`realworld.db`）。起動時に `EnsureCreated` で作成し、マイグレーションはない |
+| DB アクセス | Entity Framework Core |
+| 処理の振り分け | Mediator（ソース生成） |
+| 入力チェック | FluentValidation |
+| 詰め替え | Mapperly |
+| 認証 | JWT（HMAC-SHA256） |
+| ログ | Serilog（コンソール） |
+| API 仕様の画面 | Swagger（`/swagger`） |
+
+## 2. 構成
+
+```
+src/Conduit/
+  Program.cs             起動処理（DB、MVC、ミドルウェア）
+  ServicesExtensions.cs  DI の登録、JWT の設定、ログの設定
+  Domain/                テーブルに対応するクラス
+  Features/<機能>/       機能ごとの Controller、処理、入力チェック
+  Infrastructure/        DbContext、認証、エラー処理などの共通部品
+tests/Conduit.IntegrationTests/  結合テスト（InMemory DB）
+build/                   ビルド用の C# プロジェクト
+```
+
+1つの操作は、原則として1ファイルです。`Features/Articles/Create.cs` の中に、入力の型、入力チェック、処理がまとまっています。
+
+## 3. リクエストの流れ
+
+```mermaid
+flowchart TD
+    A[HTTP リクエスト] --> B[ErrorHandlingMiddleware<br>例外を JSON のエラーにする]
+    B --> C[CORS と認証]
+    C --> D[ValidatorActionFilter<br>型の変換に失敗したら 422]
+    D --> E[Controller]
+    E --> F[ValidationPipelineBehavior<br>FluentValidation]
+    F --> G[DBContextTransactionPipelineBehavior<br>トランザクション]
+    G --> H[Handler]
+    H --> I[(SQLite)]
+```
+
+- すべての URL の先頭に `/api` が付きます（設定 `ApiPrefix` で変更可能）。
+- トランザクションは、読み取りだけの操作にもかかります。
+
+## 4. データ
+
+```mermaid
+erDiagram
+    Person ||--o{ Article : "書く"
+    Person ||--o{ Comment : "書く"
+    Article ||--o{ Comment : "持つ"
+    Article ||--o{ ArticleTag : ""
+    Tag ||--o{ ArticleTag : ""
+    Article ||--o{ ArticleFavorite : ""
+    Person ||--o{ ArticleFavorite : ""
+    Person ||--o{ FollowedPeople : "Observer（フォローする側）"
+    Person ||--o{ FollowedPeople : "Target（される側）"
+```
+
+| テーブル | 主キー | 主な列 |
+|---|---|---|
+| Persons | PersonId | Username, Email, Bio, Image, Hash, Salt |
+| Articles | ArticleId | Slug, Title, Description, Body, Author, CreatedAt, UpdatedAt |
+| Comments | CommentId | Body, AuthorId, ArticleId, CreatedAt, UpdatedAt |
+| Tags | TagId（タグ名そのもの） | |
+| ArticleTags | ArticleId + TagId | |
+| ArticleFavorites | ArticleId + PersonId | |
+| FollowedPeople | ObserverId + TargetId | |
+
+- Username、Email、Slug の重複は、コードで確認しているだけで、DB の一意制約はありません。
+- `FollowedPeople` から `Persons` への参照は、連鎖削除しません（Restrict）。
+- 日時は UTC で保存します。
+- `Person.Followers` は「この人がフォローしている行」、`Person.Following` は「この人をフォローしている行」で、名前と中身が逆です。
+
+## 5. API 一覧
+
+認証の「要」は、ヘッダー `Authorization: Token <JWT>`（`Bearer` も可）が必要です。
+
+| メソッドと URL | 認証 | 内容 | 成功 | 実装 |
+|---|---|---|---|---|
+| POST /api/users | 不要 | ユーザー登録 | 201 | Users/Create |
+| POST /api/users/login | 不要 | ログイン | 200 | Users/Login |
+| GET /api/user | 要 | 自分の情報 | 200 | Users/Details |
+| PUT /api/user | 要 | 自分の情報の変更 | 200 | Users/Edit |
+| GET /api/profiles/{username} | 不要 | プロフィール | 200 | Profiles/Details |
+| POST /api/profiles/{username}/follow | 要 | フォロー | 200 | Followers/Add |
+| DELETE /api/profiles/{username}/follow | 要 | フォロー解除 | 200 | Followers/Delete |
+| GET /api/articles | 不要 | 記事一覧 | 200 | Articles/List |
+| GET /api/articles/feed | 要 | フォロー中の人の記事 | 200 | Articles/List |
+| GET /api/articles/{slug} | 不要 | 記事詳細 | 200 | Articles/Details |
+| POST /api/articles | 要 | 記事投稿 | 201 | Articles/Create |
+| PUT /api/articles/{slug} | 要（著者のみ） | 記事編集 | 200 | Articles/Edit |
+| DELETE /api/articles/{slug} | 要（著者のみ） | 記事削除 | 204 | Articles/Delete |
+| POST /api/articles/{slug}/favorite | 要 | お気に入り登録 | 200 | Favorites/Add |
+| DELETE /api/articles/{slug}/favorite | 要 | お気に入り解除 | 200 | Favorites/Delete |
+| GET /api/articles/{slug}/comments | 不要 | コメント一覧 | 200 | Comments/List |
+| POST /api/articles/{slug}/comments | 要 | コメント投稿 | 201 | Comments/Create |
+| DELETE /api/articles/{slug}/comments/{id} | 要（投稿者のみ） | コメント削除 | 204 | Comments/Delete |
+| GET /api/tags | 不要 | タグ一覧（名前順） | 200 | Tags/List |
+
+## 6. 機能ごとの仕様
+
+### ユーザー
+
+- 登録: ユーザー名、メール、パスワード（8文字以上）が必須です。ユーザー名かメールが使用済みなら 409 です。
+- ログイン: メールとパスワードで認証します。失敗は 401 です。
+- 変更: リクエストにない項目は変えません。`bio` と `image` は、空文字か `null` で消去します。
+- 登録、ログイン、取得、変更のたびに、新しいトークンを返します。
+
+### 記事
+
+- 投稿: `title`、`description`、`body` が必須です。タグは任意で、未登録のタグはその場で作ります。
+- slug: 題名を小文字にし、英数字・空白・ハイフン以外を除き、45文字に切って、空白をハイフンにします。重複したら `-1`、`-2` を付けます。
+- 一覧: 新しい順で、既定は20件です。`tag`、`author`、`favorited`、`limit`、`offset` で絞れます。本文は含みません。`articlesCount` は、絞り込み後の全件数です。
+- 編集: リクエストにない項目は変えません。`tagList` は、省略なら維持、`[]` なら全削除、`null` なら 422 です。題名を変えると slug も変わります。
+- 削除: 著者以外は 403 です。
+
+### コメント、お気に入り、フォロー
+
+- お気に入りとフォローは、同じ操作を繰り返してもエラーになりません。
+- コメントは、投稿者だけが削除できます。記事の著者でも、他人のコメントは消せません。
+
+## 7. 認証とセキュリティ
+
+| 項目 | 内容 |
+|---|---|
+| トークン | JWT。`sub` にユーザー名を入れる |
+| 有効期限 | 5分。更新用の仕組みはない |
+| 署名鍵 | ソースコードに直接書いてある |
+| パスワード | 固定の鍵の HMAC-SHA512 を、ソルトを付けて1回 |
+| CORS | すべて許可 |
+
+## 8. エラー応答
+
+形式は `{"errors": {"項目名": ["理由"]}}` です。
+
+| コード | 場面 |
+|---|---|
+| 401 | トークンがない・無効、ログイン失敗 |
+| 403 | 他人の記事やコメントの操作 |
+| 404 | 対象がない |
+| 409 | ユーザー名やメールの重複 |
+| 422 | 入力チェックの失敗 |
+| 500 | 想定外の例外（`errors` は文字列） |
+
+## 9. テストと CI
+
+- 結合テストは16件です。InMemory DB を使うため、SQL やトランザクションの動きは確かめていません。
+- GitHub Actions で、ビルドとテスト、RealWorld 公式の API テスト（Hurl と Bruno）を実行します。
+
+## 10. 分かっている問題
+
+| 番号 | 内容 | 確認方法 |
+|---|---|---|
+| 1 | 依存パッケージに脆弱性の警告があり、`-p:NuGetAudit=false` なしではビルドが失敗する | ビルドで確認 |
+| 2 | 日本語だけの題名は slug が空になる。2件目以降は `-1` などになる | 動かして確認 |
+| 3 | `favorited` は「誰か1人でも登録していれば `true`」になる。未ログインでも `true` | 動かして確認 |
+| 4 | `author.following` は記事一覧でしか設定されない。詳細やコメント一覧では常に `false` | コードを読んで判断 |
+| 5 | DB の種類と接続先は固定で、`docker-compose.yml` の環境変数は効かない | コードを読んで判断 |
+| 6 | 署名鍵がソースにあり、パスワードのハッシュ方式も弱い。公開サーバーでは使えない | コードを読んで判断 |

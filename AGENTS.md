@@ -54,3 +54,4 @@ make test-bruno-with-managed-server
 - Use EF Core through `ConduitContext`; do not introduce a second persistence abstraction without a concrete requirement.
 - Add or update integration tests for behavior changes, especially changes to the RealWorld API contract.
 - Do not commit generated build output, local SQLite databases, secrets, or changes inside the `realworld` submodule unless required.
+- On the `study` branch and branches created from it, follow `docs/rules.md` and keep `docs/design.md` in sync with the code.
