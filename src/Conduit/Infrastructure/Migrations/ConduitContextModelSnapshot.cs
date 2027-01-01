@@ -55,6 +55,9 @@ namespace Conduit.Infrastructure.Migrations
 
                     b.HasIndex("AuthorPersonId");
 
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
                     b.ToTable("Articles");
                 });
 
@@ -179,6 +182,12 @@ namespace Conduit.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("PersonId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("Username")
+                        .IsUnique();
 
                     b.ToTable("Persons");
                 });
