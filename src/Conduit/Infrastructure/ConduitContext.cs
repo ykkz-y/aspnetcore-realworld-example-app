@@ -28,6 +28,11 @@ public class ConduitContext(DbContextOptions options) : DbContext(options)
                 .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
             b.Property(x => x.UpdatedAt)
                 .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+            b.Property(x => x.PublishedAt)
+                .HasConversion(
+                    v => v,
+                    v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v
+                );
         });
 
         modelBuilder.Entity<Comment>(b =>

@@ -88,7 +88,9 @@ All settings are optional and read from environment variables:
 
 Beyond the RealWorld spec, an article can be saved as a draft by sending `"draft": true` when creating or editing it, and published with `"draft": false`. Drafts are visible only to their author and are listed by `GET /api/articles/drafts`.
 
-The database has no migrations: delete a `realworld.db` created before drafts were added, and it is recreated on the next start.
+Article lists and the feed are ordered by publication date. An article published from a draft also has `publishedAt` in its response.
+
+The database has no migrations: delete a `realworld.db` created by an earlier version, and it is recreated on the next start.
 
 ## RealWorld API spec tests
 

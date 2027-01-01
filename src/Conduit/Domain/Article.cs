@@ -51,4 +51,14 @@ public class Article
     public DateTime CreatedAt { get; init; }
 
     public DateTime UpdatedAt { get; set; }
+
+    // when the article was first published; null while it has never been published
+    [JsonIgnore]
+    public DateTime? PublishedAt { get; set; }
+
+    // only sent when it differs from createdAt (published from a draft), to keep the spec's shape
+    [NotMapped]
+    [JsonPropertyName("publishedAt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DelayedPublishedAt => PublishedAt == CreatedAt ? null : PublishedAt;
 }
